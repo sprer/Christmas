@@ -23,6 +23,7 @@ import (
 )
 
 const maxPhotoBytes = 5 << 20
+const maxAudioBytes = 8 << 20
 
 var idPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 var demoPattern = regexp.MustCompile(`^demo-[1-4]$`)
@@ -45,6 +46,8 @@ type createTreeRequest struct {
 	Message   string   `json:"message"`
 	Palette   string   `json:"palette"`
 	Photos    []string `json:"photos"`
+	Music     string   `json:"music"`
+	MusicName string   `json:"music_name"`
 }
 
 func respondError(c *gin.Context, status int, code string) {
@@ -83,6 +86,9 @@ func (a *API) routes() *gin.Engine {
 	router.POST("/api/v1/photos", a.limitWrites, a.uploadPhoto)
 	router.POST("/api/v1/photos/raw", a.limitWrites, a.uploadRawPhoto)
 	router.GET("/api/v1/photos/:id", a.getPhoto)
+	router.POST("/api/v1/audio", a.limitWrites, a.uploadAudio)
+	router.POST("/api/v1/audio/raw", a.limitWrites, a.uploadRawAudio)
+	router.GET("/api/v1/audio/:id", a.getAudio)
 	router.POST("/api/v1/trees", a.limitWrites, a.createTree)
 	router.GET("/api/v1/trees/:id", a.getTree)
 	router.NoRoute(func(c *gin.Context) {
@@ -186,6 +192,87 @@ func (a *API) getPhoto(c *gin.Context) {
 	c.Header("Cache-Control", "public, max-age=86400, immutable")
 	c.Data(200, photo.MIME, photo.Data)
 }
+func (a *API) uploadAudio(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAudioBytes+(256<<10))
+	file, _, err := c.Request.FormFile("audio")
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			respondError(c, 413, "audio_too_large")
+		} else {
+			respondError(c, 400, "audio_required")
+		}
+		return
+	}
+	defer file.Close()
+	defer func() {
+		if c.Request.MultipartForm != nil {
+			c.Request.MultipartForm.RemoveAll()
+		}
+	}()
+	a.saveAudio(c, file)
+}
+func (a *API) uploadRawAudio(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAudioBytes+1)
+	a.saveAudio(c, c.Request.Body)
+}
+func audioMIME(data []byte) string {
+	if len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WAVE" {
+		return "audio/wav"
+	}
+	if len(data) >= 8 && string(data[4:8]) == "ftyp" {
+		return "audio/mp4"
+	}
+	if len(data) >= 2 && data[0] == 0xff && (data[1]&0xf6) == 0xf0 {
+		return "audio/aac"
+	}
+	if len(data) >= 3 && string(data[:3]) == "ID3" || len(data) >= 2 && data[0] == 0xff && data[1]&0xe0 == 0xe0 && data[1]&0x06 != 0 {
+		return "audio/mpeg"
+	}
+	return ""
+}
+func (a *API) saveAudio(c *gin.Context, reader io.Reader) {
+	data, err := io.ReadAll(io.LimitReader(reader, maxAudioBytes+1))
+	if err != nil || len(data) > maxAudioBytes {
+		respondError(c, 413, "audio_too_large")
+		return
+	}
+	mime := audioMIME(data)
+	if mime == "" {
+		respondError(c, 400, "unsupported_audio")
+		return
+	}
+	id, err := newID()
+	if err != nil {
+		respondError(c, 500, "save_failed")
+		return
+	}
+	if err = a.repository.PutAudio(c.Request.Context(), Audio{ID: id, MIME: mime, Data: data}); err != nil {
+		log.Printf("save audio: %v", err)
+		respondError(c, 500, "save_failed")
+		return
+	}
+	c.JSON(201, gin.H{"id": id, "url": "/api/v1/audio/" + id, "mime": mime})
+}
+func (a *API) getAudio(c *gin.Context) {
+	id := c.Param("id")
+	if !validID(id) {
+		respondError(c, 404, "not_found")
+		return
+	}
+	audio, err := a.repository.GetAudio(c.Request.Context(), id)
+	if errors.Is(err, errNotFound) {
+		respondError(c, 404, "not_found")
+		return
+	}
+	if err != nil {
+		respondError(c, 503, "storage_unavailable")
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=86400, immutable")
+	c.Header("Content-Type", audio.MIME)
+	http.ServeContent(c.Writer, c.Request, "music", time.Time{}, bytes.NewReader(audio.Data))
+}
 func (a *API) createTree(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 32<<10)
 	var request createTreeRequest
@@ -202,6 +289,21 @@ func (a *API) createTree(c *gin.Context) {
 	if request.Palette != "gold" && request.Palette != "rose" && request.Palette != "ice" {
 		respondError(c, 400, "invalid_palette")
 		return
+	}
+	if request.Music != "" && request.Music != "bells" && request.Music != "snow" {
+		if !validID(request.Music) || utf8.RuneCountInString(request.MusicName) > 80 {
+			respondError(c, 400, "invalid_music")
+			return
+		}
+		found, err := a.repository.HasAudio(c.Request.Context(), request.Music)
+		if err != nil {
+			respondError(c, 503, "storage_unavailable")
+			return
+		}
+		if !found {
+			respondError(c, 400, "unknown_audio")
+			return
+		}
 	}
 	for _, id := range request.Photos {
 		if demoPattern.MatchString(id) {
@@ -226,7 +328,7 @@ func (a *API) createTree(c *gin.Context) {
 		respondError(c, 500, "save_failed")
 		return
 	}
-	tree := Tree{ID: id, Recipient: request.Recipient, Message: request.Message, Palette: request.Palette, Photos: request.Photos, CreatedAt: time.Now().UTC(), ExpiresAt: time.Now().UTC().Add(30 * 24 * time.Hour)}
+	tree := Tree{ID: id, Recipient: request.Recipient, Message: request.Message, Palette: request.Palette, Photos: request.Photos, Music: request.Music, MusicName: request.MusicName, CreatedAt: time.Now().UTC(), ExpiresAt: time.Now().UTC().Add(30 * 24 * time.Hour)}
 	if tree.Photos == nil {
 		tree.Photos = []string{}
 	}

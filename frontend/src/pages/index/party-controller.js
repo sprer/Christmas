@@ -8,6 +8,7 @@ export function partyData() {
 }
 
 export const partyComputed = {
+  availableMusicTracks() { return this.customMusic ? this.musicTracks.concat(this.customMusic) : this.musicTracks; },
   catchSeconds() { return Math.ceil((CATCH_DURATION - this.catchGame.elapsed) / 1000); },
   catchProgress() { return Math.max(0, 100 - this.catchGame.elapsed / CATCH_DURATION * 100); },
   visibleDrops() { return this.catchGame.drops.map(drop => ({ ...drop, left: (drop.lane * 24 + 2) + '%', top: (4 + (this.catchGame.elapsed - drop.born) / DROP_FLIGHT * 76) + '%' })); },
@@ -63,17 +64,23 @@ export const partyMethods = {
     this.duetChoice = -1; this.duetGame = next;
   },
   changeMusicTrack(id) {
-    if (!this.musicTracks.some(track => track.id === id)) return;
+    const track = this.availableMusicTracks.find(item => item.id === id);
+    if (!track) return;
+    if (id !== this.musicTrack && !this.viewOnly) this.publishedID = '';
     this.musicTrack = id; this.savePlaySettings();
-    if (['playing', 'loading'].includes(this.musicStatus)) this._partyAudio?.play(id);
+    if (['playing', 'loading'].includes(this.musicStatus)) this._partyAudio?.play(track);
   },
   toggleMusic() {
     if (['playing', 'loading'].includes(this.musicStatus)) { this._partyAudio?.pause(); return; }
+    this.playMusic();
+  },
+  playMusic(automatic = false) {
     if (!this._partyAudio) this._partyAudio = createPartyAudio(
       status => { if (this._alive) this.musicStatus = status; },
       () => { if (this._alive) this.toast('音乐暂时无法播放，请稍后重试'); }
     );
-    this._partyAudio.play(this.musicTrack);
+    const track = this.availableMusicTracks.find(item => item.id === this.musicTrack) || this.musicTracks[0];
+    this._partyAudio.play(track, { automatic });
   },
   suspendParty() { this.pauseCatch(); this._partyAudio?.pause(); },
   disposeParty() {

@@ -1,21 +1,35 @@
 import { Scene, drawPostcard } from '../../lib/christmas-scene';
 import { STORAGE_KEY, defaults, loadDraft, selectPhotos, removeLocalPhoto, getCanvas, canvasImage, canvasSnapshot, savePicture, invoke } from '../../lib/platform';
-import { publishTree, fetchTree, shareURL } from '../../lib/api';
+import { publishTree, fetchTree, shareURL, snapshotTree, treeSignature } from '../../lib/api';
 import { PLAY_STORAGE_KEY, drawWish, createGiftGame, flipGift, settleGiftTurn } from '../../lib/christmas-play.mjs';
 import { partyData, partyComputed, partyMethods } from './party-controller';
+import { selectCustomMusic, removeCustomMusicFile } from '../../lib/custom-music';
 
 export default {
   data() {
     return { ...defaults(), ...partyData(), statusBarHeight: 20, year: new Date().getFullYear(), editorOpen: false,
-      draftRecipient: '', draftMessage: '', saving: false, choosing: false, publishing: false,
+      draftRecipient: '', draftMessage: '', saving: false, choosing: false, choosingMusic: false, publishing: false,
       viewOnly: false, shareOpen: false, publishedID: '',
-      playOpen: false, playTab: 'relax', snowMode: 'light', drawnWish: '', drawingWish: false,
+      playOpen: false, playTab: 'relax', snowMode: 'light', drawnWish: '', drawingWish: false, pendingFireworks: false,
+      customMusic: null,
       giftGame: createGiftGame(), bestMoves: 0,
       snowOptions: [{ id: 'off', label: '不下雪' }, { id: 'light', label: '小雪' }, { id: 'heavy', label: '大雪' }],
       palettes: [{ id: 'gold', label: '暖金', color: '#c1a054' }, { id: 'rose', label: '粉红', color: '#c6857e' }, { id: 'ice', label: '冰蓝', color: '#76a8b4' }],
       presets: ['圣诞快乐！新的一年也要常见面。', '谢谢你陪我度过这一年。', '今年的合照，明年继续拍。'] };
   },
-  computed: { ...partyComputed, isDemo() { return this.photos.length > 0 && this.photos.every(photo => photo.demo); }, publishedURL() { return shareURL(this.publishedID); }, canCopyShare() { return Boolean(this.publishedURL); } },
+  computed: { ...partyComputed, isDemo() { return this.photos.length > 0 && this.photos.every(photo => photo.demo); }, publishedURL() { return shareURL(this.publishedID); }, canCopyShare() { return Boolean(this.publishedURL); }, overlaysVisible() { return this.playOpen || this.editorOpen || this.shareOpen; } },
+  watch: {
+    overlaysVisible(visible) {
+      if (visible) {
+        this._scene?.dispose(); this._scene = null; this._canvas = null; this._bounds = null;
+        return;
+      }
+      this.$nextTick(async () => {
+        await this.attachScene();
+        this.flushPendingFireworks();
+      });
+    }
+  },
   onLoad(query = {}) {
     this._alive = true; this._visible = true; Object.assign(this, loadDraft());
     try {
@@ -34,19 +48,15 @@ export default {
     uni.showShareMenu({ menus: ['shareAppMessage'] });
     // #endif
   },
-  async onReady() {
-    try {
-      const rect = await getCanvas(this, '#tree'); if (!this._alive) return;
-      this._canvas = rect.node; this._bounds = rect;
-      const info = uni.getWindowInfo ? uni.getWindowInfo() : uni.getSystemInfoSync();
-      this._scene = new Scene(rect.node, { width: rect.width, height: rect.height, dpr: info.pixelRatio });
-      this._scene.setSnow(this.snowMode);
-      this.refreshScene(); if (this._visible) this._scene.start();
-    } catch (_) { this.toast('画面还没准备好，请重新打开'); }
+  mounted() {
+    // #ifdef H5
+    this.$nextTick(() => this.attachScene());
+    // #endif
   },
+  async onReady() { await this.attachScene(); },
   onShow() { this._visible = true; this._scene?.start(); },
   onHide() { this._visible = false; this._scene?.stop(); this.stopPlayTimers(); this.suspendParty(); },
-  onUnload() { this._alive = false; this._scene?.dispose(); this.removeMouseListeners(); this.stopPlayTimers(); this.disposeParty(); },
+  onUnload() { this._alive = false; this._scene?.dispose(); this.removeMouseListeners(); this.stopPlayTimers(); this.disposeParty(); removeCustomMusicFile(this.customMusic); },
   onResize() { this.resizeScene(); },
   onShareAppMessage() {
     const path = this.publishedID ? '/pages/index/index?id=' + this.publishedID : '/pages/index/index?recipient=' + encodeURIComponent(this.recipient) + '&message=' + encodeURIComponent(this.message);
@@ -54,6 +64,20 @@ export default {
   },
   methods: {
     ...partyMethods,
+    async attachScene() {
+      if (!this._alive || this.overlaysVisible) return;
+      const version = this._sceneVersion = (this._sceneVersion || 0) + 1;
+      try {
+        const rect = await getCanvas(this, '#tree');
+        if (!this._alive || this.overlaysVisible || version !== this._sceneVersion) return;
+        this._scene?.dispose();
+        this._canvas = rect.node; this._bounds = rect;
+        const info = uni.getWindowInfo ? uni.getWindowInfo() : uni.getSystemInfoSync();
+        this._scene = new Scene(rect.node, { width: rect.width, height: rect.height, dpr: info.pixelRatio });
+        this._scene.setSnow(this.snowMode);
+        this.refreshScene(); if (this._visible) this._scene.start();
+      } catch (_) { if (this._alive && !this.overlaysVisible) this.toast('画面还没准备好，请重新打开'); }
+    },
     toast(title) { uni.showToast({ title, icon: 'none' }); },
     openPlay() { this.editorOpen = false; this.shareOpen = false; this.playOpen = true; },
     closePlay() { this.playOpen = false; this.stopPlayTimers(); this.pauseCatch(); },
@@ -65,13 +89,42 @@ export default {
     savePlaySettings() {
       try { uni.setStorageSync(PLAY_STORAGE_KEY, { snowMode: this.snowMode, bestMoves: this.bestMoves, bestCatch: this.bestCatch, musicTrack: this.musicTrack }); } catch (_) {}
     },
+    async chooseCustomMusic() {
+      if (this.choosingMusic) return;
+      this.choosingMusic = true;
+      try {
+        const selected = await selectCustomMusic();
+        if (!this._alive) { removeCustomMusicFile(selected); return; }
+        removeCustomMusicFile(this.customMusic);
+        this.customMusic = selected; this.musicTrack = selected.id; this.savePlaySettings();
+        this.publishedID = '';
+        if (['playing', 'loading'].includes(this.musicStatus)) this._partyAudio?.play(selected);
+        this.toast('已选好音乐，点“播放音乐”试听');
+      } catch (error) {
+        if (!/cancel/i.test(error?.errMsg || error?.message || '')) {
+          this.toast(error?.message === 'audio_too_large' ? '音乐文件不能超过 8 MB' : '请选择 MP3、M4A、WAV 或 AAC 音频');
+        }
+      } finally { this.choosingMusic = false; }
+    },
+    clearCustomMusic() {
+      if (!this.customMusic) return;
+      const previous = this.customMusic;
+      removeCustomMusicFile(previous); this.customMusic = null;
+      if (this.musicTrack === previous.id || /^[a-f0-9]{32}$/.test(this.musicTrack)) this.musicTrack = 'bells';
+      this.publishedID = '';
+      this._partyAudio?.pause(); this.savePlaySettings();
+    },
     changeSnow(mode) {
       if (!['off', 'light', 'heavy'].includes(mode)) return;
       this.snowMode = mode; this._scene?.setSnow(mode); this.savePlaySettings();
     },
     launchFireworks() {
-      if (!this._scene) { this.toast('画面还没准备好，请稍后再试'); return; }
+      this.pendingFireworks = true;
       this.closePlay();
+    },
+    flushPendingFireworks() {
+      if (!this.pendingFireworks || !this._scene) return;
+      this.pendingFireworks = false;
       const { width, height } = this._scene;
       this._scene.burst(width * 0.28, height * 0.32, 0);
       this._scene.burst(width * 0.73, height * 0.43, 240);
@@ -207,11 +260,32 @@ export default {
     async sendTree() {
       if (this.publishing) return;
       if (this.publishedID) { this.shareOpen = true; return; }
-      const answer = await invoke('showModal', { title: '分享这棵圣诞树？', content: '确认后会上传当前照片和祝福，生成有效期 30 天的链接。拿到链接的人都能查看。', confirmText: '确认分享', cancelText: '继续编辑', confirmColor: '#345d43' });
-      if (!answer.confirm) return;
+      if (this.viewOnly || this.choosing || this.choosingMusic) return;
       this.publishing = true;
-      try { const tree = await publishTree(this); this.publishedID = tree.id; this.shareOpen = true; }
-      catch (_) { this.toast('分享失败，请稍后重试或先保存圣诞卡'); }
+      try {
+        const draft = snapshotTree(this), signature = treeSignature(draft);
+        const answer = await invoke('showModal', { title: '分享这棵圣诞树？', content: '确认后会上传当前照片、祝福和所选音乐，生成有效期 30 天的链接。拿到链接的人都能查看。', confirmText: '确认分享', cancelText: '继续编辑', confirmColor: '#345d43' });
+        if (!answer.confirm || !this._alive) return;
+        if (signature !== treeSignature(this)) { this.toast('内容已修改，请重新确认分享'); return; }
+        const tree = await publishTree(draft);
+        if (!this._alive) return;
+        if (signature !== treeSignature(this)) { this.toast('内容已修改，请重新分享新版'); return; }
+        this.publishedID = tree.id; this.shareOpen = true;
+      }
+      catch (error) {
+        if (!this._alive) return;
+        const detail = String(error?.errMsg || error?.message || '');
+        console.warn('[winter-letter] Tree share failed:', detail || 'unknown');
+        if (/cloud_not_configured/i.test(detail)) this.toast('小程序尚未配置云托管环境，请配置后重新编译');
+        else if (/url not in domain|合法域名/i.test(detail)) this.toast('微信尚未配置分享服务合法域名');
+        else if (/request:fail|failed to fetch|network|fetch failed/i.test(detail)) this.toast('暂时连不上分享服务，请稍后重试');
+        else if (/audio_too_large/i.test(detail)) this.toast('音乐文件太大，请换一首 8 MB 以内的音乐');
+        else if (/unsupported_audio/i.test(detail)) this.toast('音乐格式暂不支持，请换一首 MP3、M4A、WAV 或 AAC');
+        else if (/photo_too_large/i.test(detail)) this.toast('照片太大，请换一张小于5MB的照片');
+        else if (/unsupported_photo|photo_dimensions/i.test(detail)) this.toast('照片格式或尺寸暂不支持，请换一张照片');
+        else if (/storage_unavailable|save_failed/i.test(detail)) this.toast('分享服务暂时无法保存，请稍后重试');
+        else this.toast('分享失败，请稍后重试或先保存圣诞卡');
+      }
       finally { this.publishing = false; }
     },
     async copyShare() {
@@ -224,10 +298,15 @@ export default {
         const tree = await fetchTree(id); if (!this._alive) return;
         this.recipient = tree.recipient; this.message = tree.message; this.photos = tree.photos; this.palette = tree.palette;
         this.year = new Date(tree.created_at).getFullYear();
-        this.viewOnly = true; this.publishedID = tree.id; this.refreshScene(); this.resizeScene();
+        this.viewOnly = true; this.publishedID = tree.id;
+        removeCustomMusicFile(this.customMusic);
+        this.customMusic = tree.musicAsset;
+        this.musicTrack = tree.musicAsset?.id || (this.musicTracks.some(track => track.id === tree.music) ? tree.music : 'bells');
+        this.refreshScene(); this.resizeScene();
+        if (tree.music && this._visible) this.playMusic(true);
       } catch (_) { this.toast('无法打开，这个分享可能已经过期'); }
       finally { uni.hideLoading(); }
     },
-    startMyTree() { Object.assign(this, loadDraft()); this.viewOnly = false; this.publishedID = ''; this.shareOpen = false; this.refreshScene(); this.resizeScene(); }
+    startMyTree() { this._partyAudio?.pause(); removeCustomMusicFile(this.customMusic); this.customMusic = null; this.musicTrack = 'bells'; Object.assign(this, loadDraft()); this.viewOnly = false; this.publishedID = ''; this.shareOpen = false; this.refreshScene(); this.resizeScene(); }
   }
 };

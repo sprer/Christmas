@@ -12,7 +12,7 @@
 ## 环境配置
 
 1. 在已有的微信云托管环境中创建服务，建议名为 `winter-letter`。上传部署包，构建目录为根目录，Dockerfile 路径为 `Dockerfile`，监听端口为 `8080`。
-2. 使用同地域、可通过云托管私网访问的 MySQL 和 Redis。MySQL 使用单独的 `winter_letter` 数据库；应用首次启动会创建 `winter_trees`、`winter_photos` 两张表。
+2. 使用同地域、可通过云托管私网访问的 MySQL 和 Redis。MySQL 使用单独的 `winter_letter` 数据库；应用首次启动会创建 `winter_trees`、`winter_photos`、`winter_audio` 三张表。
 3. 在控制台设置 `deploy/cloudrun.env.example` 所列变量。实际数据库和 Redis 密码只填写到控制台，不放入前端。
 4. 就绪探针使用 HTTP `GET /api/readyz`；存活检查可使用 `GET /api/healthz`。
 5. 从控制台支持的最小服务规格开始，最大实例数先设为 1。流量增加后再调整。MySQL 与 Redis 使用已有实例也可以。
@@ -32,11 +32,13 @@ VITE_CLOUD_SERVICE=winter-letter
 
 执行 `tools/build.ps1` 后，在微信开发者工具中导入项目根目录。当前 `project.config.json` 已指向框架编译后的 `frontend/dist/build/mp-weixin/`。
 
-小程序调用方式是 `new wx.cloud.Cloud({ resourceEnv })`、`init()`、`callContainer()`，并设置 `X-WX-SERVICE`。照片使用二进制请求上传和读取，因此可以通过 SDK 完成访问。默认云端镜像只提供 API；分享使用微信小程序卡片。如果另外部署了 H5 站点，可再配置 `VITE_PUBLIC_SHARE_URL`。
+准备云端小程序时，在 `frontend/` 运行 `npm.cmd run build:weixin:cloud`。此命令先检查环境 ID、服务名和两处 AppID 是否一致，配置缺失会停止构建。普通 `build:weixin` 保留给本地模拟器预览；未配置后端的真机不会再尝试访问手机自己的 `127.0.0.1`。
+
+小程序调用方式是 `new wx.cloud.Cloud({ resourceEnv })`、`init()`、`callContainer()`，并设置 `X-WX-SERVICE`。照片与自选音乐使用二进制请求上传和读取，因此可以通过 SDK 完成访问。默认云端镜像只提供 API；分享使用微信小程序卡片。如果另外部署了 H5 站点，可再配置 `VITE_PUBLIC_SHARE_URL`。
 
 ## 本地预览与验证
 
-娱乐功能全部在前端运行，不需要为游戏或音乐增加云端组件。接礼物分数、翻牌纪录和下雪偏好只保存在设备本地；默契题答案不上传。两首 WAV 音乐随小程序/H5 静态文件发布，不要放入 Go API 容器；小程序上传前复核包体体积并进行真机音频测试。
+娱乐功能无需增加云端组件。接礼物分数、翻牌纪录和下雪偏好只保存在设备本地；默契题答案不上传。两首原创 WAV 音乐随小程序/H5 静态文件发布；用户自选音乐最大 8 MB，仅在确认分享后保存到 MySQL。收件页尝试自动播放，若设备阻止则保留首页播放入口。云端部署前需验证 `winter_audio` 表、云托管传输大小限制和真机音频播放；目前尚未完成此项云端联调。
 
 执行 `tools/build.ps1`，再执行 `tools/start-local.ps1`，浏览器打开 `http://127.0.0.1:8080`。
 

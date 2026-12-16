@@ -66,8 +66,14 @@
 @media (max-width: 350px) { .topbar { padding: 0 18px; } .intro { padding-left: 20px; padding-right: 20px; } .headline { font-size: 24px; letter-spacing: 0; } .subtitle { font-size: 11px; } .workbench { padding-left: 18px; padding-right: 18px; } .memory-row { gap: 8px; } .theme-choice { padding: 0 4px; } }
 @media (max-height: 740px) { .intro { padding-top: 6px; } .headline { font-size: 25px; } .subtitle { margin-top: 5px; } .tree-stage { min-height: 190px; } .workbench { padding-top: 13px; } .letter { padding-bottom: 10px; } .studio { padding-top: 8px; } .memory-row { margin: 10px 0 12px; height: 40px; } .memory-thumb, .add-memory { height: 40px; } .add-memory { line-height: 37px; } .footer { padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
 @media (max-height: 700px) { .letter-message { max-height: 47px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
-.play-entry { position: absolute; top: 12px; right: 15px; display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px; border: 1px solid #58715c; border-radius: 16px; background: #183c2c; color: #e3d5b3; font-size: 11px; }
-.play-entry-icon { font-size: 16px; color: #d7ba82; }
+.leisure-bar { display: flex; gap: 8px; padding: 9px 0 5px; }
+.leisure-play, .leisure-music { box-sizing: border-box; min-height: 34px; padding: 0 12px; border-radius: 7px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; }
+.leisure-play { flex: 1; background: #e3e9dc; color: #34543c; }
+.leisure-play text { color: #98734a; font-size: 15px; }
+.leisure-music { flex: 1; background: #ebe9df; color: #63735d; }
+.leisure-music text { color: #a78a5d; font-size: 15px; }
+.leisure-music.playing { background: #e2eadb; color: #31583d; }
+.shared-music-note { color: #7a826f; font-size: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 2px 0 5px; }
 .play-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 9px; background: #e8ecdf; margin-bottom: 18px; }
 .play-tab { flex: 1; height: 35px; background: transparent; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #77816e; }
 .play-tab.active { background: #fffdf7; color: #2d5138; font-weight: 500; }
@@ -107,17 +113,18 @@
 .gift-ribbon { position: absolute; top: -5px; bottom: 0; left: 12px; width: 6px; background: #fff1cd; }
 .game-result { color: #7c866f; font-size: 11px; text-align: center; min-height: 38px; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
 @media (max-width: 350px) { .snow-option { padding: 0 7px; } .play-label { font-size: 12px; } .gift-card { height: 74px; } .gift-grid { gap: 7px; } .wish-message { font-size: 16px; } }
-.music-entry { position: absolute; top: 15px; left: 14px; background: transparent; color: #adbdac; display: flex; align-items: center; gap: 5px; height: 26px; font-size: 10px; }
-.music-entry text { font-size: 17px; color: #d4c08e; }
-.music-entry.playing text { animation: music-sway 1.6s ease-in-out infinite; }
+.leisure-music.playing text { animation: music-sway 1.6s ease-in-out infinite; }
 @keyframes music-sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
 .music-panel { margin-bottom: 17px; padding-bottom: 14px; border-bottom: 1px solid #dde2d3; }
 .music-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .music-toggle { display: flex; align-items: center; justify-content: center; min-width: 71px; height: 31px; padding: 0 9px; border: 1px solid #b6c5a9; border-radius: 16px; font-size: 11px; background: #e7eddf; color: #37543a; }
 .music-toggle.on { background: #315840; color: #fff9e7; }
-.track-list { display: flex; gap: 7px; margin-top: 10px; }
-.track-choice { background: transparent; border-bottom: 1px solid transparent; color: #89917b; font-size: 11px; padding: 3px 0; margin-right: 9px; }
+.track-list { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin-top: 10px; }
+.track-choice { background: transparent; border-bottom: 1px solid transparent; color: #89917b; font-size: 11px; padding: 3px 0; }
 .track-choice.active { color: #4e6c45; border-color: #8b9e75; }
+.custom-track-choice { color: #476a50; }
+.remove-track-choice { color: #9c766b; }
+.music-file-note { margin-top: 8px; color: #919686; font-size: 9px; line-height: 1.6; }
 .catch-heading { display: flex; justify-content: space-between; align-items: center; }
 .catch-clock { font-size: 29px; font-weight: 600; color: #87663b; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .catch-clock text { font-size: 11px; font-weight: 400; }

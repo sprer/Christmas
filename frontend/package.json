@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/christmas-play.test.mjs tests/christmas-party.test.mjs",
+    "test": "node --test tests/christmas-play.test.mjs tests/christmas-party.test.mjs tests/party-audio.test.mjs tests/sharing.test.mjs tests/cloud.test.mjs",
+    "build:weixin:cloud": "node scripts/build-weixin-cloud.mjs",
     "dev": "uni --host 127.0.0.1 --port 5173",
     "dev:weixin": "uni -p mp-weixin",
     "build": "uni build",

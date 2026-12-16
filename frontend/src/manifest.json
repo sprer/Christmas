@@ -7,5 +7,5 @@
   "vueVersion": "3",
   "uniStatistics": { "enable": false },
   "h5": { "title": "照片圣诞树", "router": { "mode": "hash" } },
-  "mp-weixin": { "appid": "touristappid", "setting": { "urlCheck": true }, "usingComponents": true }
+  "mp-weixin": { "appid": "wx75528497411a8b69", "setting": { "urlCheck": true }, "usingComponents": true }
 }

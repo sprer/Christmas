@@ -11,3 +11,9 @@ frontend/node_modules
 frontend/dist
 backend/bin
 backend/data
+
+**/.env*
+lloveyou2003
+lloveyou2003.pub
+**/*.pem
+**/*.key

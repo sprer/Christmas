@@ -108,6 +108,82 @@ func uploadRequest(t *testing.T, payload []byte, name string) *http.Request {
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	return request
 }
+
+func uploadAudioRequest(t *testing.T, payload []byte, name string) *http.Request {
+	t.Helper()
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("audio", name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = part.Write(payload)
+	_ = writer.Close()
+	request := httptest.NewRequest("POST", "/api/v1/audio", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	return request
+}
+
+func TestCustomAudioUploadValidationAndTreeRoundTrip(t *testing.T) {
+	_, handler := testAPI(t)
+	payload := []byte("ID3\x04\x00\x00\x00\x00\x00\x00test-audio")
+	upload := httptest.NewRecorder()
+	handler.ServeHTTP(upload, uploadAudioRequest(t, payload, "winter.mp3"))
+	if upload.Code != 201 {
+		t.Fatalf("audio upload: %d %s", upload.Code, upload.Body)
+	}
+	var stored struct {
+		ID   string `json:"id"`
+		MIME string `json:"mime"`
+	}
+	if err := json.Unmarshal(upload.Body.Bytes(), &stored); err != nil {
+		t.Fatal(err)
+	}
+	if !validID(stored.ID) || stored.MIME != "audio/mpeg" {
+		t.Fatalf("unexpected audio metadata: %#v", stored)
+	}
+	read := httptest.NewRecorder()
+	handler.ServeHTTP(read, httptest.NewRequest("GET", "/api/v1/audio/"+stored.ID, nil))
+	if read.Code != 200 || read.Header().Get("Content-Type") != "audio/mpeg" || !bytes.Equal(read.Body.Bytes(), payload) {
+		t.Fatal("uploaded audio bytes or MIME type changed")
+	}
+	rangeRequest := httptest.NewRequest("GET", "/api/v1/audio/"+stored.ID, nil)
+	rangeRequest.Header.Set("Range", "bytes=0-3")
+	rangeResponse := httptest.NewRecorder()
+	handler.ServeHTTP(rangeResponse, rangeRequest)
+	if rangeResponse.Code != 206 || !bytes.Equal(rangeResponse.Body.Bytes(), payload[:4]) {
+		t.Fatal("audio range requests must support mobile media playback")
+	}
+	invalid := httptest.NewRecorder()
+	handler.ServeHTTP(invalid, uploadAudioRequest(t, []byte("not audio"), "fake.mp3"))
+	if invalid.Code != 400 {
+		t.Fatalf("invalid audio accepted: %d", invalid.Code)
+	}
+	tooLarge := httptest.NewRecorder()
+	handler.ServeHTTP(tooLarge, uploadAudioRequest(t, make([]byte, maxAudioBytes+1), "large.mp3"))
+	if tooLarge.Code != 413 {
+		t.Fatalf("oversized audio returned %d", tooLarge.Code)
+	}
+	treeBody := `{"recipient":"特别的你","message":"圣诞快乐","palette":"gold","photos":["demo-1"],"music":"` + stored.ID + `","music_name":"winter.mp3"}`
+	create := httptest.NewRecorder()
+	request := httptest.NewRequest("POST", "/api/v1/trees", strings.NewReader(treeBody))
+	request.Header.Set("Content-Type", "application/json")
+	handler.ServeHTTP(create, request)
+	if create.Code != 201 {
+		t.Fatalf("tree with music: %d %s", create.Code, create.Body)
+	}
+	var tree Tree
+	if err := json.Unmarshal(create.Body.Bytes(), &tree); err != nil {
+		t.Fatal(err)
+	}
+	loaded := httptest.NewRecorder()
+	handler.ServeHTTP(loaded, httptest.NewRequest("GET", "/api/v1/trees/"+tree.ID, nil))
+	var shared Tree
+	if loaded.Code != 200 || json.Unmarshal(loaded.Body.Bytes(), &shared) != nil || shared.Music != stored.ID || shared.MusicName != "winter.mp3" {
+		t.Fatal("shared tree did not retain its custom music")
+	}
+}
+
 func TestPhotoUploadValidatesContentAndCanBeShared(t *testing.T) {
 	_, handler := testAPI(t)
 	var payload bytes.Buffer
@@ -165,5 +241,28 @@ func TestCloudSDKBinaryPhotoRoundTrip(t *testing.T) {
 	handler.ServeHTTP(result, httptest.NewRequest("GET", "/api/v1/photos/"+photo.ID, nil))
 	if result.Code != 200 || result.Header().Get("Content-Type") != "image/png" || !bytes.Equal(imageData.Bytes(), result.Body.Bytes()) {
 		t.Fatal("cloud photo bytes or MIME type changed")
+	}
+}
+
+func TestCloudSDKBinaryAudioRoundTrip(t *testing.T) {
+	_, handler := testAPI(t)
+	payload := []byte("RIFF\x00\x00\x00\x00WAVEfmt ")
+	request := httptest.NewRequest("POST", "/api/v1/audio/raw", bytes.NewReader(payload))
+	request.Header.Set("Content-Type", "application/octet-stream")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != 201 {
+		t.Fatalf("cloud audio upload failed: %d %s", response.Code, response.Body)
+	}
+	var audio struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &audio); err != nil {
+		t.Fatal(err)
+	}
+	result := httptest.NewRecorder()
+	handler.ServeHTTP(result, httptest.NewRequest("GET", "/api/v1/audio/"+audio.ID, nil))
+	if result.Code != 200 || result.Header().Get("Content-Type") != "audio/wav" || !bytes.Equal(payload, result.Body.Bytes()) {
+		t.Fatal("cloud audio bytes or MIME type changed")
 	}
 }

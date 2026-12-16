@@ -9,3 +9,8 @@ backend/data/
 .env
 *.local
 .data/
+
+lloveyou2003
+lloveyou2003.pub
+*.pem
+*.key
