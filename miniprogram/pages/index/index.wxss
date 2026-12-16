@@ -1,0 +1,61 @@
+.page { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: #f1ead8; background: #09231e; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; }
+.topbar { height: 44px; flex-shrink: 0; padding: 0 24px; display: flex; align-items: center; }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 2px; font-weight: 500; }
+.brand-star { color: #e1c28b; font-size: 23px; line-height: 1; }
+.brand-en { font-size: 8px; letter-spacing: 1.5px; color: #6f9484; margin-left: 3px; }
+.intro { padding: 17px 26px 0; flex-shrink: 0; }
+.eyebrow { display: flex; align-items: center; gap: 8px; color: #b5b89b; font-size: 9px; letter-spacing: 2.5px; }
+.small-line { width: 19px; height: 1px; background: #c0a36d; }
+.headline { margin-top: 12px; font-size: 31px; line-height: 1.4; font-family: 'Songti SC', 'Noto Serif SC', 'STSong', serif; letter-spacing: 1px; }
+.headline-soft { color: #dbc293; }
+.subtitle { margin-top: 7px; font-size: 11px; letter-spacing: 1px; color: #8da99b; }
+.tree-stage { flex: 1; min-height: 235px; position: relative; margin: 0 8px; overflow: hidden; }
+.tree-canvas { width: 100%; height: 100%; display: block; }
+.edition { position: absolute; top: 19px; left: 20px; color: #638575; font-size: 6px; letter-spacing: 1.6px; pointer-events: none; }
+.memory-badge { position: absolute; top: 13px; right: 20px; padding: 5px 8px; border: 1px solid #345044; border-radius: 20px; font-size: 9px; color: #b4c6b4; pointer-events: none; }
+.tree-hint { position: absolute; bottom: 3px; width: 100%; text-align: center; font-size: 9px; letter-spacing: 1px; color: #7c9b89; pointer-events: none; }
+.tiny-star { color: #c8ac74; padding-right: 3px; }
+.letter { margin: 14px 27px 0; padding: 11px 0 12px; display: flex; gap: 13px; align-items: center; border-top: 1px solid #304b3e; border-bottom: 1px solid #304b3e; flex-shrink: 0; }
+.letter-mark { font-family: Georgia, serif; font-size: 36px; line-height: 32px; color: #ceaf75; align-self: flex-start; }
+.letter-copy { flex: 1; min-width: 0; }
+.letter-to { font-size: 8px; color: #9dbeaa; letter-spacing: 2px; margin-bottom: 5px; text-transform: uppercase; }
+.letter-message { font-size: 13px; line-height: 1.7; color: #e7dcc4; word-break: break-all; max-height: 66px; overflow: hidden; }
+.edit-sign { font-size: 19px; color: #b6ba9b; }
+.studio { padding: 17px 25px 0; flex-shrink: 0; }
+.studio-header { display: flex; justify-content: space-between; align-items: center; }
+.studio-title { font-size: 11px; letter-spacing: 2px; color: #c6d2bd; }
+.themes { display: flex; gap: 13px; align-items: center; padding-right: 4px; }
+.theme-dot { width: 9px; height: 9px; border-radius: 50%; box-sizing: content-box; border: 2px solid #09231e; }
+.theme-active { box-shadow: 0 0 0 1px #9aad92; }
+.memory-row { display: flex; gap: 9px; align-items: center; margin: 12px 0 14px; height: 45px; }
+.memory-thumb { width: 34px; height: 42px; position: relative; padding: 2px 2px 6px; background: #e7dfcc; box-sizing: border-box; transform: rotate(-4deg); flex-shrink: 0; }
+.memory-thumb:nth-child(2n) { transform: rotate(5deg); }
+.memory-thumb image, .memory-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.remove-photo { width: 15px; height: 15px; line-height: 13px; text-align: center; position: absolute; right: -5px; top: -5px; border-radius: 50%; font-size: 12px; background: #456454; color: #fff7e6; }
+.add-memory { width: 34px; height: 42px; box-sizing: border-box; border: 1px dashed #4a6855; border-radius: 3px; text-align: center; line-height: 39px; color: #a6b79a; font-size: 21px; flex-shrink: 0; }
+.memory-note { margin-left: auto; white-space: pre-line; text-align: right; color: #849f8b; font-size: 9px; line-height: 1.7; }
+.actions { display: flex; gap: 10px; }
+.button-primary, .button-secondary { box-sizing: border-box; height: 43px; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 12px; letter-spacing: 1px; }
+.button-primary { flex: 1.2; background: #dfc596; color: #17382c; font-weight: 600; }
+.button-symbol { font-size: 19px; margin-right: 7px; line-height: 1; }
+.button-secondary { flex: 1; background: transparent; color: #dbd6bc; border: 1px solid #66725a; }
+.button-secondary text, .button-secondary span { margin-left: 14px; font-size: 16px; }
+.save-button { width: 100%; background: transparent; color: #9cb19a; height: 37px; display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 10px; letter-spacing: 1px; }
+.save-button text { font-size: 15px; }
+.footer { flex-shrink: 0; text-align: center; font-size: 6px; color: #60806b; letter-spacing: 1.7px; padding: 4px 0 max(13px, env(safe-area-inset-bottom)); }
+.footer text, .footer span { color: #b09262; font-size: 9px; padding: 0 7px; }
+.poster-canvas { position: fixed; left: -2000px; top: 0; width: 750px; height: 1200px; pointer-events: none; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 12, 8, 0.72); z-index: 10; display: flex; align-items: flex-end; }
+.editor-sheet { box-sizing: border-box; width: 100%; background: #f3eedf; color: #173c2e; padding: 12px 25px max(28px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; }
+.sheet-handle { width: 32px; height: 3px; background: #c5cbba; margin: 0 auto 20px; border-radius: 2px; }
+.sheet-heading { font-family: 'Songti SC', serif; font-size: 23px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.close-sheet { width: 25px; height: 25px; line-height: 23px; font-size: 25px; color: #708571; background: transparent; }
+.field-label { font-size: 11px; margin: 15px 0 9px; color: #66806c; letter-spacing: 1px; }
+.recipient-input, .message-input { box-sizing: border-box; width: 100%; padding: 13px; font-size: 14px; background: #e7e8da; border: 1px solid #dadfce; border-radius: 5px; color: #274633; }
+.recipient-input { height: 44px; }
+.message-input { height: 92px; line-height: 1.6; }
+.presets { display: flex; gap: 7px; flex-direction: column; margin: 13px 0 22px; }
+.preset { font-size: 10px; color: #6f8068; line-height: 1.7; padding: 4px 0; }
+.sheet-submit { width: 100%; height: 46px; background: #204c38; color: #f2e4bf; }
+.sheet-submit text { margin-left: 12px; }
+@media (max-height: 740px) { .intro { padding-top: 6px; } .headline { font-size: 27px; margin-top: 8px; } .subtitle { margin-top: 4px; } .studio { padding-top: 12px; } .letter { margin-top: 9px; padding: 8px 0; } .memory-row { margin: 10px 0 12px; height: 38px; } .memory-thumb, .add-memory { height: 37px; } .footer { padding-bottom: max(8px, env(safe-area-inset-bottom)); } }

@@ -1,0 +1,4 @@
+{
+  "pages": [{ "path": "pages/index/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "照片圣诞树", "disableScroll": true } }],
+  "globalStyle": { "backgroundColor": "#09231e", "navigationBarTextStyle": "white" }
+}

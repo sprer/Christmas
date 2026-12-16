@@ -1,0 +1,1 @@
+{ "desc": "私人照片圣诞卡", "rules": [{ "action": "disallow", "page": "*" }] }

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>冬日来信 · 照片圣诞树</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/miniprogram/pages/index/index.wxss"><link rel="stylesheet" href="/preview/preview.css"></head>
+<body>
+  <div class="desktop-label">WINTER LETTER <span>一个冬天，一些想念。</span></div>
+  <main class="phone"><div class="page">
+    <header class="topbar"><div class="brand"><span class="brand-star">✦</span><span>冬日来信</span><span class="brand-en">WINTER LETTER</span></div></header>
+    <section class="intro"><div class="eyebrow"><i class="small-line"></i><span id="date-label"></span></div><h1 class="headline">把想念，<span class="headline-soft">挂成一棵树。</span></h1><p class="subtitle">一些闪闪发光的回忆，和想对你说的话。</p></section>
+    <section class="tree-stage"><canvas id="tree" class="tree-canvas" aria-label="拖动旋转照片圣诞树，方向键也可旋转" tabindex="0"></canvas><div class="edition">A LITTLE CHRISTMAS MAGIC</div><div class="memory-badge" id="memory-badge">回忆示意</div><div class="tree-hint"><span class="tiny-star">✧</span> 轻触照片查看 · 拖动圣诞树旋转</div></section>
+    <button class="letter" id="edit-letter"><span class="letter-mark">“</span><span class="letter-copy"><span class="letter-to" id="letter-to"></span><span class="letter-message" id="letter-message"></span></span><span class="edit-sign">↗</span></button>
+    <section class="studio"><div class="studio-header"><span class="studio-title">我的圣诞树</span><div class="themes"><button class="theme-dot" data-palette="gold" style="background:#d9bb80" aria-label="金色灯光"></button><button class="theme-dot" data-palette="rose" style="background:#d99a92" aria-label="莓果灯光"></button><button class="theme-dot" data-palette="ice" style="background:#9fc7cb" aria-label="冰蓝灯光"></button></div></div><div class="memory-row" id="memory-row"></div><div class="actions"><button class="button-primary" id="add-photos"><span class="button-symbol">＋</span><span id="add-label">挂上我的照片</span></button><button class="button-secondary" id="edit-message">写一句祝福 <span>↗</span></button></div><button class="save-button" id="save-card">保存这份圣诞心意 <span>↓</span></button></section>
+    <footer class="footer">MADE WITH LOVE <span>✦</span> KEEP THE MOMENTS</footer>
+    <div class="sheet-backdrop" id="editor" hidden><section class="editor-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-heading"><div class="sheet-handle"></div><div class="sheet-heading" id="editor-heading">寄给特别的你<button class="close-sheet" id="close-editor" aria-label="关闭">×</button></div><label class="field-label" for="recipient">想把这棵树送给谁</label><input class="recipient-input" id="recipient" maxlength="12" placeholder="特别的你"><label class="field-label" for="message">写下一句圣诞祝福</label><textarea class="message-input" id="message" maxlength="60"></textarea><div class="presets" id="presets"></div><button class="button-primary sheet-submit" id="save-message">把祝福挂上树 <span>✦</span></button></section></div>
+    <div class="photo-lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="查看照片"><button id="close-lightbox" aria-label="关闭照片">×</button><img id="large-photo" alt="圣诞树上的回忆"></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <input type="file" accept="image/*" multiple id="photo-files" hidden>
+  </div></main>
+  <div class="desktop-caption">把照片挂上树，把祝福留给你。<span>DECEMBER 25</span></div>
+  <script src="/miniprogram/utils/christmas-scene.js"></script><script src="/preview/app.js"></script>
+</body></html>

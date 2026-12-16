@@ -1,0 +1,11 @@
+project.private.config.json
+.logs/
+.artifacts/
+node_modules/
+.deps/
+frontend/dist/
+backend/bin/
+backend/data/
+.env
+*.local
+.data/
